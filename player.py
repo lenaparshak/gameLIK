@@ -1,118 +1,123 @@
-import math
 import pygame
+import math
 
 from settings import (
-PLAYER_SPEED,
-PLAYER_RADIUS,
-ECHO_RADIUS,
-ECHO_COOLDOWN,
-STONE_DAMAGE,
-BOTTLE_DAMAGE,
-HERRING_DAMAGE,
-STONE_NOISE,
-BOTTLE_NOISE,
-HERRING_NOISE,
-WHITE,
-GRAY,
-YELLOW
+    PLAYER_SPEED,
+    PLAYER_RADIUS,
+    ECHO_RADIUS,
+    ECHO_COOLDOWN,
+    STONE_DAMAGE,
+    STONE_NOISE,
+    WHITE,
+    GRAY,
+    YELLOW
 )
 
+
 class Player:
-def init(self, game_map):
-self.x = game_map.player_start[0]
-self.y = game_map.player_start[1]
-self.speed = PLAYER_SPEED
-self.radius = PLAYER_RADIUS
-    self.stones = 2
-    self.bottles = 0
-    self.herrings = 0
+    def __init__(self, game_map):
+        self.x = game_map.player_start[0]
+        self.y = game_map.player_start[1]
+        self.speed = PLAYER_SPEED
+        self.radius = PLAYER_RADIUS
+        self.game_map = game_map
 
-    self.echo_cooldown = 0
-    self.alive = True
+        self.stones = 2
 
-def move(self, keys, game_map):
-    dx = 0
-    dy = 0
+        self.echo_cooldown = 0
+        self.alive = True
 
-    if keys[pygame.K_LEFT] or keys[pygame.K_a]:
-        dx -= self.speed
+    def move(self, keys, game_map):
+        dx = 0
+        dy = 0
 
-    if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
-        dx += self.speed
+        if keys[pygame.K_LEFT] or keys[pygame.K_a]:
+            dx -= self.speed
 
-    if keys[pygame.K_UP] or keys[pygame.K_w]:
-        dy -= self.speed
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            dx += self.speed
 
-    if keys[pygame.K_DOWN] or keys[pygame.K_s]:
-        dy += self.speed
+        if keys[pygame.K_UP] or keys[pygame.K_w]:
+            dy -= self.speed
 
-    rect = pygame.Rect(
-        int(self.x + dx - self.radius),
-        int(self.y + dy - self.radius),
-        self.radius * 2,
-        self.radius * 2
-    )
+        if keys[pygame.K_DOWN] or keys[pygame.K_s]:
+            dy += self.speed
 
-    if game_map.can_move(rect):
-        self.x += dx
-        self.y += dy
+        rect = pygame.Rect(
+            int(self.x + dx - self.radius),
+            int(self.y + dy - self.radius),
+            self.radius * 2,
+            self.radius * 2
+        )
 
-def make_echo(self, enemies, effects):
-    if self.echo_cooldown > 0:
-        return
+        if game_map.can_move(rect):
+            self.x += dx
+            self.y += dy
 
-    effects.create_echo(self.x, self.y)
-    effects.play("echo")
+    def make_echo(self, enemies, effects):
+        if self.echo_cooldown > 0:
+            return
 
-    self.echo_cooldown = ECHO_COOLDOWN
+        effects.create_echo(self.x, self.y)
+        effects.play("echo")
 
-    for enemy in enemies:
-        enemy.hear_echo(self.x, self.y, ECHO_RADIUS)
+        self.echo_cooldown = ECHO_COOLDOWN
 
-def throw_item(self, item_type, enemies, effects):
-    if item_type == "stone" and self.stones > 0:
-        self.stones -= 1
-        damage = STONE_DAMAGE
-        noise = STONE_NOISE
+        for enemy in enemies:
+            enemy.hear_echo(self.x, self.y, ECHO_RADIUS)
 
-    elif item_type == "bottle" and self.bottles > 0:
-        self.bottles -= 1
-        damage = BOTTLE_DAMAGE
-        noise = BOTTLE_NOISE
+    def throw_item(self, item_type, enemies, effects):
+        if item_type == "stone" and self.stones > 0:
+            self.stones -= 1
+            damage = STONE_DAMAGE
+            noise = STONE_NOISE
 
-    elif item_type == "herring" and self.herrings > 0:
-        self.herrings -= 1
-        damage = HERRING_DAMAGE
-        noise = HERRING_NOISE
+        else:
+            return
 
-    else:
-        return
+        effects.play("throw")
 
-    effects.play("throw")
+        target = None
+        closest_dist = float('inf')
 
-    target = (
-        self.x + 100,
-        self.y
-    )
+        for zombie in enemies:
+            if not zombie.alive:
+                continue
 
-    effects.create_thrown_item(
-        self.x,
-        self.y,
-        target,
-        damage,
-        noise,
-        item_type,
-        enemies
-    )
+            dist = math.hypot(zombie.x - self.x, zombie.y - self.y)
 
-def update(self):
-    if self.echo_cooldown > 0:
-        self.echo_cooldown -= 1
+            # Бросаем только если зомби ближе 300 пикселей
+            if dist < 300 and dist < closest_dist:
+                closest_dist = dist
+                target = (zombie.x, zombie.y)
 
-def draw(self, screen):
-    pygame.draw.circle(
-        screen,
-        WHITE,
-        (int(self.x), int(self.y)),
-        self.radius
-    )
+        # Если зомби нет, летим просто вперед (вправо)
+        if target is None:
+            target = (self.x + 100, self.y)
+
+        effects.create_thrown_item(
+            self.x,
+            self.y,
+            target,
+            damage,
+            noise,
+            item_type,
+            enemies,
+            self.game_map
+        )
+
+    def update(self):
+        if self.echo_cooldown > 0:
+            self.echo_cooldown -= 1
+
+    def draw(self, screen, camera_x, camera_y):
+        # Игрок всегда в центре (или почти в центре) экрана
+        screen_x = int(self.x - camera_x)
+        screen_y = int(self.y - camera_y)
+
+        pygame.draw.circle(
+            screen,
+            WHITE,
+            (screen_x, screen_y),
+            self.radius
+        )
