@@ -1,4 +1,5 @@
 from engine import Engine
-if name == "main":
-game = Engine()
-game.run()
+
+if __name__ == "__main__":
+    game = Engine()
+    game.run()
