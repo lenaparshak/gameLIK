@@ -192,7 +192,6 @@ class Effects:
                 (screen_x - radius - 1, screen_y - radius - 1)
             )
 
-        # Брошенные предметы
         for item in self.thrown_items:
             color = GRAY if item["type"] == "stone" else YELLOW
             screen_x = int(item["x"] - camera_x)
