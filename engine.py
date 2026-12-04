@@ -93,25 +93,13 @@ class Engine:
             return
 
         # Движение камеры
+        # Движение камеры (игрок всегда в центре)
         target_camera_x = self.player.x - self.screen_width // 2
         target_camera_y = self.player.y - self.screen_height // 2
 
+        # Плавное следование (чем больше число, тем быстрее камера догоняет)
         self.camera_x += (target_camera_x - self.camera_x) * 0.1
         self.camera_y += (target_camera_y - self.camera_y) * 0.1
-
-        # Ограничение камеры краями карты
-        map_width_pixels = len(self.levels[self.current_level_index][0]) * TILE
-        map_height_pixels = len(self.levels[self.current_level_index]) * TILE
-
-        if map_width_pixels < self.screen_width:
-            self.camera_x = (map_width_pixels - self.screen_width) / 2
-        else:
-            self.camera_x = max(0, min(self.camera_x, map_width_pixels - self.screen_width))
-
-        if map_height_pixels < self.screen_height:
-            self.camera_y = (map_height_pixels - self.screen_height) / 2
-        else:
-            self.camera_y = max(0, min(self.camera_y, map_height_pixels - self.screen_height))
 
         # Обновление игровых объектов
         self.player.move(keys, self.game_map)
