@@ -27,6 +27,8 @@ class Player:
         self.echo_cooldown = 0
         self.alive = True
 
+        self.angle = 0
+
     def move(self, keys, game_map):
         dx = 0
         dy = 0
@@ -42,6 +44,9 @@ class Player:
 
         if keys[pygame.K_DOWN] or keys[pygame.K_s]:
             dy += self.speed
+
+        if dx != 0 or dy != 0:
+            self.angle = math.atan2(dy, dx)
 
         rect = pygame.Rect(
             int(self.x + dx - self.radius),
@@ -111,13 +116,47 @@ class Player:
             self.echo_cooldown -= 1
 
     def draw(self, screen, camera_x, camera_y):
-        # Игрок всегда в центре (или почти в центре) экрана
+        # Вычисляем позицию на экране
         screen_x = int(self.x - camera_x)
         screen_y = int(self.y - camera_y)
 
-        pygame.draw.circle(
-            screen,
-            WHITE,
-            (screen_x, screen_y),
-            self.radius
-        )
+        # Функции для поворота точек вокруг центра
+        # cos(angle) и sin(angle) дают нам направление
+        cos_a = math.cos(self.angle)
+        sin_a = math.sin(self.angle)
+
+        # Вспомогательная функция для поворота точки (x, y) на угол
+        def rotate_point(px, py):
+            # Поворачиваем относительно центра (0, 0)
+            return (
+                screen_x + px * cos_a - py * sin_a,
+                screen_y + px * sin_a + py * cos_a
+            )
+
+        # 1. Рюкзак
+        back_pos = rotate_point(-6, 0)
+        pygame.draw.circle(screen, (60, 60, 70), (int(back_pos[0]), int(back_pos[1])), 6)
+
+        # 2. Руки
+        left_hand = rotate_point(0, -8)  # Левая рука
+        right_hand = rotate_point(0, 8)  # Правая рука
+        pygame.draw.circle(screen, (220, 180, 150), (int(left_hand[0]), int(left_hand[1])), 3)
+        pygame.draw.circle(screen, (220, 180, 150), (int(right_hand[0]), int(right_hand[1])), 3)
+
+        # 3. Тело
+        body_pos = rotate_point(0, 0)  # Тело в центре
+        pygame.draw.circle(screen, (50, 100, 200), (int(body_pos[0]), int(body_pos[1])), 8)
+
+        # 4. Голова
+        head_pos = rotate_point(6, 0)
+        pygame.draw.circle(screen, (255, 220, 180), (int(head_pos[0]), int(head_pos[1])), 5)
+
+        # Глаза
+        left_eye = rotate_point(8, -2)
+        right_eye = rotate_point(8, 2)
+        pygame.draw.circle(screen, (0, 0, 0), (int(left_eye[0]), int(left_eye[1])), 1)
+        pygame.draw.circle(screen, (0, 0, 0), (int(right_eye[0]), int(right_eye[1])), 1)
+
+        # 5. Волосы
+        hair_pos = rotate_point(4, 0)
+        pygame.draw.circle(screen, (80, 50, 30), (int(hair_pos[0]), int(hair_pos[1])), 5)
